@@ -3255,7 +3255,7 @@ function runTests(){
     ok('save: restaura posição/vida/inventário',
       Math.abs(p2.x-3.3)<0.01&&p2.hp===66&&hasItem('erva'));
     // objetivo e narrativa
-    ok('narrativa: documentos',Object.keys(DOCS).length===6);
+    ok('narrativa: documentos',Object.keys(DOCS).length>=6);
     ok('narrativa: Lúcia presente',NPCS.length===1);
     showDialogue([['TOMÁS','teste']]);dlgAdvance();dlgAdvance();
     ok('narrativa: diálogo avança e fecha',G.dlg===null&&G.mode==='play');
@@ -3532,6 +3532,350 @@ function setupShot(name){
     dialogo:'◆ Lúcia sobreviveu na delegacia.'};
   if(objTxt[name])$('obj').textContent=objTxt[name];
 }
+
+
+/* ============ MEGA REFORMULAÇÃO (21/12) ============
+   Chuva/relâmpago, esquiva, INCHADO explosivo, fitas colecionáveis,
+   novos itens/documentos, bússola, conquistas, ranking, Pesadelo,
+   props extras e foto-modo. Acoplado aos sistemas existentes. */
+G.settings.rain=true;G.settings.diff='NORMAL';
+G.mega={relics:new Set(),dodgeT:0,dodgeCd:0,dodgeDx:0,dodgeDz:0,adrenT:0,
+  flash:0,boltT:rnd(6,14),thunderAt:0,deaths:0,combo:0,comboT:0,lantern:true,
+  fires:[],whisperT:rnd(35,70),bellT:rnd(50,90),hitT:0,photo:false};
+ITEMS.adrenalina={name:'Adrenalina',icon:'💉',desc:'Injeção: corre mais rápido e recupera fôlego por 20s.',stack:true};
+ITEMS.polvora={name:'Pólvora',icon:'🧨',desc:'Combine com álcool para fazer um coquetel.',stack:true};
+ITEMS.coquetel={name:'Coquetel Sangria',icon:'🍾',desc:'Use no inventário: arremessa fogo à frente. Área queima por 4s.',stack:true};
+DOCS.doc7={title:'Cardápio do Bar do Zé',body:'Última anotação, letra tremida:<br>“Servi a água da casa pra todo mundo.<br>Deus me perdoe. Eles começaram a <b>farejar</b> o ar.”<br>No verso, um desenho: um homem inchado, prestes a estourar.'};
+DOCS.doc8={title:'Aviso da enfermaria',body:'NÃO encostar nos pacientes inchados.<br>Quando apitam… <b>corram</b>. Eles explodem.<br>Esquiva (Espaço) salva vida. — Enf. Marta'};
+DOCS.doc9={title:'Fitas da vila',body:'Gravei seis fitas e escondi pela vila.<br>Quem juntar todas vai ouvir a verdade inteira.<br>— Quem ainda lembra'};
+ETYPES.inchado={hp:85,speed:1.25,dmg:10,range:1.5,sight:16,score:3,radius:0.58};
+LOOKS.inchado={face:T('faceMonster'),hair:T('black'),skin:T('fleshDark'),torso:T('fleshDark'),arm:T('flesh'),leg:T('rags'),monster:true,hunch:0.5,scale:1.28,belly:true,longArms:true};
+SPR_META.inchado=SPR_META.especial;if(typeof SPR_H!=='undefined')SPR_H.inchado=2.35;
+const RELICS=[
+ ['Fita 1 — Dona Cida',-11.8,-10.5,'“Tomás, não beba a água. E não abra pra quem bater três vezes.”'],
+ ['Fita 2 — Leito 6',12,-90.5,'“Ele levantou às 3h33 repetindo: a sangria chama pelo nome.”'],
+ ['Fita 3 — A professora',-14,-136,'“As crianças desenham a porta vermelha. O sino tocou sozinho.”'],
+ ['Fita 4 — Lote 13',12,-190,'“O sangue do reservatório B não coagula. Não drenar pro rio.”'],
+ ['Fita 5 — A cabana',-13.2,-230,'“Quem bebeu, mudou. Quem não bebeu, virou comida.”'],
+ ['Fita 6 — Vilela',8,-280,'“O sangue lembra, Tomás. Inclusive de você.”']];
+function megaProps(){
+  // barricadas, velas, rastros, ganchos, pedras, túmulos — bordas, sem fechar caminho
+  const plank=(x,z,ry)=>{S.box(x,0.75,z,2.4,0.32,0.12,T('woodDark'),{ry,rz:0.12});
+    S.box(x,1.15,z,2.4,0.32,0.12,T('wood'),{ry,rz:-0.1});solid(x,z,1.6,0.5);};
+  plank(-6.2,-24,0.4);plank(6.4,-38,-0.3);plank(-6.5,-118,0.2);plank(6.6,-166,-0.4);plank(-6.3,-216,0.5);
+  for(const [x,z] of [[-7,2],[7.2,-30],[-7.4,-64],[7.4,-84],[-7.6,-124],[7.6,-144],[-7.4,-178],[7.2,-196],[-6.8,-240],[6.8,-262]]){
+    crate(x,z,0.4,0.8);crate(x+0.3,z+0.5,1.15,0.65);barrel(x-0.9,z+0.4);}
+  for(let i=0;i<26;i++){const z=10-i*11.5,x=(i%2?1:-1)*rnd(2.5,5.5);
+    S.floor(x,z,rnd(1.2,2.6),rnd(0.8,1.8),T(i%3?'bloodFloor':'puddle'),0.04,[0.6,0.52,0.52]);}
+  for(const [x,z] of [[-5,-132],[-3.6,-133.4],[5.2,-131],[6.4,-134]]){ // túmulos na praça
+    S.box(x,0.55,z,0.7,1.1,0.18,T('concrete'),{ry:rnd(-0.2,0.2),rz:rnd(-0.08,0.08)});solid(x,z,0.7,0.4);
+    glow(x,0.35,z+0.5,0.9,[1,0.62,0.3]);}
+  for(let i=0;i<10;i++){const x=(i%2?1:-1)*rnd(5,8),z=-202-i*4.2; // pedras da mata
+    S.blob(x,0.35,z,rnd(0.7,1.3),rnd(0.5,0.9),rnd(0.7,1.2),T('concrete'),{seed:i*7,rough:1.5,lat:6,lon:8,tint:[0.7,0.72,0.68]});solid(x,z,1,1);}
+  for(let i=0;i<8;i++){const x=-6+i*1.8,z=-176; // ganchos do frigorífico
+    S.tapered(x,3.1,z,0.06,1.4,0.06,T('metal'),{chamfer:0.4,rings:1});
+    S.spike(x,2.25,z,0.34,0.5,T('metal'),{seg:6});}
+  for(const [x,z] of [[-4,-104],[4,-104],[0,-100]])glow(x,1.2,z,1.6,[1,0.7,0.4]); // velas igreja/praça
+  S.plane(8.2,1.9,-58,3.2,2.0,T('graffiti'),{ry:-Math.PI/2});
+  S.plane(-8.2,1.9,-152,3.2,2.0,T('bloodWall'),{ry:Math.PI/2});
+  // conteúdo novo
+  for(const [name,x,z] of RELICS){
+    const p={id:'fita',qty:1,x,z,y:0.8,taken:false,phase:rnd(6),relic:name};PICK.push(p);
+    INT.push({x,z,r:1.9,cond:()=>!p.taken,label:()=>'Pegar '+name,use:()=>{
+      p.taken=true;G.mega.relics.add(name);AU.pickup();AU.sting();
+      const line=RELICS.find(r=>r[0]===name)[3];
+      showDialogue([['📼 '+name.toUpperCase(),line],
+        ['TOMÁS','Fitas: '+G.mega.relics.size+' de 6.']]);
+      if(G.mega.relics.size===6){addItem('kit',1,true);addItem('mun_escopeta',4,true);
+        toast('TODAS AS FITAS! Recompensa: kit + cartuchos.');}
+      updateHUD();}});}
+  pickup('polvora',6,-28);pickup('adrenalina',-8,-74);pickup('adrenalina',6.6,-124);
+  pickup('coquetel',-6.6,-168);pickup('polvora',5,-224);pickup('adrenalina',-6.6,-268);
+  pickup('kit',7.4,-44,1,0.6);pickup('mun_pistola',-7.4,-100,2);
+  docPickup('doc7',7.2,-18,0.9);docPickup('doc8',-8.4,-80,0.9);docPickup('doc9',5.2,-220,0.9);
+  SPAWNS.push({type:'inchado',x:0,z:-36},{type:'inchado',x:-6,z:-88},
+    {type:'inchado',x:5,z:-128},{type:'inchado',x:-5,z:-184},
+    {type:'inchado',x:2,z:-232},{type:'inchado',x:-4,z:-272});
+}
+const _buildWorld=buildWorld;
+buildWorld=function(){buildVila();buildHospital();buildPraca();buildIndustrial();
+  buildFloresta();buildSubsolo();megaProps();staticMesh=S.build();};
+/* DOM extra */
+const megaCss=document.createElement('style');megaCss.textContent=
+ '#fx2d{position:absolute;inset:0;z-index:7;pointer-events:none}'+
+ '#compass{position:absolute;top:calc(116px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);'+
+ 'color:#e8dcc8;font-size:13px;text-shadow:2px 2px 0 #000;background:rgba(0,0,0,.35);padding:2px 10px;border:1px solid rgba(200,170,120,.3)}'+
+ '#relicHud{position:absolute;top:calc(64px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));'+
+ 'color:#ffd98a;font-size:13px;text-shadow:2px 2px 0 #000}'+
+ '#hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);color:#fff;'+
+ 'font-size:26px;font-weight:bold;text-shadow:2px 2px 0 #000;display:none;z-index:11;pointer-events:none}'+
+ '#tbDodge{right:calc(190px + env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));width:64px;height:64px}'+
+ '#pausestats{color:#cbbd9d;line-height:1.8;margin:8px 0;text-align:center}';
+document.head.appendChild(megaCss);
+const fx=document.createElement('canvas');fx.id='fx2d';$('wrap').appendChild(fx);
+const compassEl=document.createElement('div');compassEl.id='compass';$('hud').appendChild(compassEl);
+const relicEl=document.createElement('div');relicEl.id='relicHud';$('hud').appendChild(relicEl);
+const hitEl=document.createElement('div');hitEl.id='hitmark';hitEl.textContent='✕';$('wrap').appendChild(hitEl);
+const dodgeBtn=document.createElement('button');dodgeBtn.className='tbtn';dodgeBtn.id='tbDodge';
+dodgeBtn.textContent='ESQUIVA';$('touch').appendChild(dodgeBtn);
+const pauseStats=document.createElement('div');pauseStats.id='pausestats';
+$('pause').insertBefore(pauseStats,$('pResume'));
+document.querySelector('#menu .foot').textContent='BUXXSTUDIOS © 2026 · MEGA REFORMULAÇÃO — CHUVA · ESQUIVA · FITAS';
+document.querySelector('#menu .sub').textContent='VILA SANGRIA · 1998 · SOBREVIVA À NOITE DE CHUVA';
+const ctlKv=document.querySelector('#controls .kv');
+if(ctlKv)ctlKv.innerHTML+='<br><b>Espaço</b> esquiva (invencível no rolamento)<br><b>L</b> lanterna<br><b>P</b> foto-modo (esconde HUD)';
+function megaTarget(){const f=G.flags,p=G.player;
+  if(f.boss3dead)return[0,-294,'terminal'];
+  if(f.gate5||hasItem('chave_subsolo'))return[0,-248,'subsolo'];
+  if(f.gate4)return[-11,-227,'cabana'];
+  if(f.generator)return[0,-198,'mata'];
+  if(hasItem('fusivel'))return[11.6,-193,'gerador'];
+  if(f.gate3)return[11.6,-193,'fusível'];
+  if(hasItem('chave_escola')||f.lucia)return[0,-148,'frigorífico'];
+  if(f.gate2)return[9,-108,'Lúcia'];
+  if(hasItem('cartao_hospital'))return[0,-98,'catraca'];
+  if(f.gate1)return[10.5,-93,'cartão'];
+  if(hasItem('chave_portao'))return[0,-46,'portão'];
+  return[-16.2,-2,'chave'];}
+function megaDodge(){const p=G.player,m=G.mega;
+  if(G.mode!=='play'||p.dead||m.dodgeCd>0||p.st<16)return false;
+  let dx=p.vx,dz=p.vz;const sp=Math.hypot(dx,dz);
+  if(sp<0.4){dx=Math.sin(p.yaw);dz=Math.cos(p.yaw);}else{dx/=sp;dz/=sp;}
+  m.dodgeDx=dx;m.dodgeDz=dz;m.dodgeT=0.34;m.dodgeCd=0.85;p.st-=16;
+  p.yaw=Math.atan2(dx,dz);AU.noise(0.22,0.22,1400,0,2);G.cam.shake=Math.min(0.4,G.cam.shake+0.08);
+  return true;}
+dodgeBtn.addEventListener('pointerdown',e=>{e.preventDefault();AU.init();megaDodge();});
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.code==='Space'&&G.mode==='play')megaDodge();
+  if(e.code==='KeyL'&&G.mode==='play'){G.mega.lantern=!G.mega.lantern;AU.ui();
+    toast('Lanterna '+(G.mega.lantern?'ligada':'desligada'));}
+  if(e.code==='KeyP'&&(G.mode==='play')){G.mega.photo=!G.mega.photo;
+    $('hud').style.opacity=G.mega.photo?'0':'1';
+    $('touch').style.opacity=G.mega.photo?'0':'1';
+    toast(G.mega.photo?'Foto-modo: HUD escondido (P volta)':'HUD de volta');}
+});
+function megaExplode(e){const p=G.player;
+  bloodBurst(e.x,1.1,e.z,44,2.0);addDecal(e.x,e.z,3.2);
+  for(let i=0;i<26;i++)spawnParticle({x:e.x,y:1,z:e.z,vx:rnd(-3,3),vy:rnd(1,4),vz:rnd(-3,3),
+    life:rnd(0.3,0.8),t:0,size:rnd(0.08,0.2),tile:T('moon'),tint:[0.55,1.0,0.35],grav:5});
+  AU.noise(0.7,0.6,220);AU.tone(70,32,0.6,'triangle',0.55);
+  G.cam.shake=Math.min(0.8,G.cam.shake+0.45);noiseAt(e.x,e.z,30);
+  const d=Math.hypot(p.x-e.x,p.z-e.z);
+  if(d<3.4&&!losBlocked(e.x,e.z,p.x,p.z))damagePlayer(24,e.x,e.z);
+  for(const o of G.enemies)if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.z-e.z)<3.6)
+    damageEnemy(o,65,(o.x-e.x)/3,(o.z-e.z)/3);
+  toast('💥 O INCHADO EXPLODIU!');}
+const _killEnemy=killEnemy;
+killEnemy=function(e){const wasDead=e.dead;_killEnemy(e);
+  if(wasDead||e.dead!==true)return;
+  G.mega.combo=G.mega.comboT>0?G.mega.combo+1:1;G.mega.comboT=5;
+  if(G.mega.combo>=3)toast('🔥 COMBO ×'+G.mega.combo+' — a vila sente.');
+  hitEl.style.color='#ff3b2a';hitEl.style.display='block';G.mega.hitT=0.22;
+  if(e.type==='inchado')megaExplode(e);
+  else if(!e.boss&&Math.random()<0.12)
+    pickup(Math.random()<0.5?'adrenalina':'polvora',e.x,e.z,1,0.5);};
+const _damageEnemy=damageEnemy;
+damageEnemy=function(e,dmg,dx,dz){_damageEnemy(e,dmg,dx,dz);
+  if(!e.dead){hitEl.style.color='#fff';hitEl.style.display='block';G.mega.hitT=0.14;}};
+const _damagePlayer=damagePlayer;
+damagePlayer=function(dmg,fx2,fz2){const p=G.player;
+  if(G.mega.dodgeT>0)return; // i-frames da esquiva
+  const wasAlive=!p.dead;_damagePlayer(dmg,fx2,fz2);
+  if(wasAlive&&p.dead)G.mega.deaths++;};
+const _updateEnemy=updateEnemy;
+updateEnemy=function(e,dt){_updateEnemy(e,dt);const p=G.player;
+  if(e.type==='inchado'&&!e.dead){
+    const d=Math.hypot(p.x-e.x,p.z-e.z);
+    const pulse=0.85+Math.sin(G.time*9+(e.seed||0))*0.35;
+    e.tint=[0.62*pulse,1.05*pulse,0.55*pulse];
+    if(e.state==='chase'&&d<2.3&&!p.dead){e._fuse=(e._fuse||0)+dt;
+      e.tint=[1.6,0.5,0.4];e.flash=0.05;
+      if(Math.random()<dt*10)AU.tone(1250,1250,0.05,'square',0.08);
+      if(e._fuse>0.75)damageEnemy(e,9999,0,0);
+    }else e._fuse=Math.max(0,(e._fuse||0)-dt*2);
+  }};
+const _updatePlayer=updatePlayer;
+updatePlayer=function(dt){const p=G.player,m=G.mega;
+  m.dodgeCd=Math.max(0,m.dodgeCd-dt);
+  if(m.comboT>0){m.comboT-=dt;if(m.comboT<=0)m.combo=0;}
+  if(m.adrenT>0){m.adrenT-=dt;p.st=Math.min(100,p.st+dt*30);}
+  _updatePlayer(dt);
+  if(m.dodgeT>0&&!p.dead){m.dodgeT-=dt;
+    p.x+=m.dodgeDx*dt*5.6;p.z+=m.dodgeDz*dt*5.6;collideCircle(p,0.42);
+    p.phase+=dt*11;p.moving=1.6;}
+  else if(m.adrenT>0&&!p.dead){const sp=Math.hypot(p.vx,p.vz);
+    if(sp>0.5){p.x+=p.vx/sp*dt*0.85;p.z+=p.vz/sp*dt*0.85;collideCircle(p,0.42);}}};
+const _resetDynamic=resetDynamic;
+resetDynamic=function(){_resetDynamic();
+  G.mega.relics=new Set();G.mega.fires=[];G.mega.combo=0;G.mega.adrenT=0;
+  G.mega.dodgeT=0;G.mega.dodgeCd=0;G.mega.deaths=0;
+  if(G.settings.diff==='PESADELO')for(const e of G.enemies){
+    e.hp=e.maxhp=Math.round(e.maxhp*1.3);e.dmg=Math.round(e.dmg*1.4);e.speed*=1.08;}
+  try{if(localStorage.getItem('sangria-ngplus')==='1'&&G.player){
+    addItem('machado',1,true);addItem('kit',1,true);}}catch(e){}};
+const _serialize=serialize;
+serialize=function(){const d=_serialize();
+  d.mega={relics:[...G.mega.relics],deaths:G.mega.deaths,diff:G.settings.diff};return d;};
+const _applySave=applySave;
+applySave=function(d){_applySave(d);
+  if(d.mega){G.mega.relics=new Set(d.mega.relics||[]);G.mega.deaths=d.mega.deaths||0;
+    if(d.mega.diff)G.settings.diff=d.mega.diff;}
+  updateHUD();};
+const _updateHUD=updateHUD;
+updateHUD=function(){_updateHUD();
+  relicEl.textContent='📼 '+G.mega.relics.size+'/6'+(G.mega.adrenT>0?'  💉'+Math.ceil(G.mega.adrenT)+'s':'');};
+const _showEnding=showEnding;
+showEnding=function(){_showEnding();
+  try{localStorage.setItem('sangria-ngplus','1');}catch(e){}
+  const score=G.kills*10+G.docsRead.size*60+G.mega.relics.size*120-
+    G.mega.deaths*150-Math.floor(G.playTime/6);
+  const rank=score>900?'S':score>650?'A':score>420?'B':'C';
+  $('endstats').innerHTML+='<br>Fitas: '+G.mega.relics.size+' / 6 · Mortes: '+G.mega.deaths+
+    '<br><span style="font-size:26px;color:#ffd98a">RANK '+rank+'</span> ('+score+' pts)'+
+    '<br>New Game+ liberado: comece de novo com machado + kit.';};
+const _pauseGame=pauseGame;
+pauseGame=function(){_pauseGame();const mm=Math.floor(G.playTime/60),ss=Math.floor(G.playTime%60);
+  pauseStats.innerHTML=G.region+'<br>Tempo '+mm+'min '+ss+'s · Abates '+G.kills+
+    ' · Docs '+G.docsRead.size+'/9 · Fitas '+G.mega.relics.size+'/6'+
+    '<br>Dificuldade: '+G.settings.diff;};
+const _buildSettings=buildSettings;
+buildSettings=function(){_buildSettings();const el=$('setrows');
+  const rows=[['Chuva e relâmpagos',()=>G.settings.rain?'LIGADOS':'DESLIGADOS',
+      ()=>{G.settings.rain=!G.settings.rain;}],
+    ['Dificuldade',()=>G.settings.diff,
+      ()=>{G.settings.diff=G.settings.diff==='NORMAL'?'PESADELO':'NORMAL';
+        toast('Vale no próximo Novo Jogo.');}]];
+  for(const [label,get,cycle] of rows){const r=document.createElement('div');
+    r.className='setrow';r.innerHTML='<span>'+label+'</span>';
+    const b=document.createElement('button');b.textContent=get();
+    b.onclick=()=>{cycle();b.textContent=get();AU.init();AU.ui();};
+    r.appendChild(b);el.appendChild(r);}};
+/* usar adrenalina / coquetel + combinar pólvora */
+const _invUse=$('invUse').onclick;
+$('invUse').onclick=function(){const p=G.player,it=p.inv[invSel];
+  if(it&&it.id==='adrenalina'){removeItem('adrenalina');G.mega.adrenT=20;
+    p.useT=1;p.useItem='adrenalina';AU.heal();AU.tone(880,1320,0.25,'sine',0.16);
+    toast('💉 Adrenalina! Corre, Tomás!');renderInv();updateHUD();return;}
+  if(it&&it.id==='coquetel'){removeItem('coquetel');closeInv();
+    const tx=p.x+Math.sin(p.yaw)*5,tz=p.z+Math.cos(p.yaw)*5;
+    G.mega.fires.push({x:tx,z:tz,t:4});AU.noise(0.4,0.4,600);AU.tone(160,60,0.5,'sawtooth',0.2);
+    bloodBurst(tx,0.6,tz,20,1.4);toast('🔥 Coquetel! Queima, vila!');return;}
+  return _invUse();};
+const _invComb=$('invComb').onclick;
+$('invComb').onclick=function(){const p=G.player,it=p.inv[invSel];
+  if(combSel>=0&&it){const pair=[p.inv[combSel]?.id,it.id].sort().join('+');
+    if(pair==='alcool+polvora'){combSel=-1;removeItem('alcool');removeItem('polvora');
+      addItem('coquetel');toast('Você fez um Coquetel Sangria.');AU.heal();renderInv();return;}}
+  return _invComb();};
+/* conquistas + eventos ambientes + fogo */
+function megaAch(id,msg){if(G.flags['ach_'+id])return;G.flags['ach_'+id]=true;
+  toast('🏆 CONQUISTA: '+msg,4200);AU.save();}
+let megaLast=performance.now();
+function megaLoop(now){requestAnimationFrame(megaLoop);
+  const dt=Math.min(0.05,(now-megaLast)/1000);megaLast=now;const m=G.mega,p=G.player;
+  if(m.hitT>0){m.hitT-=dt;if(m.hitT<=0)hitEl.style.display='none';}
+  if(G.mode==='play'&&p){
+    if(G.kills>=1)megaAch('k1','Primeiro sangue');
+    if(G.kills>=15)megaAch('k15','A vila teme você');
+    if(G.mega.relics.size>=3)megaAch('f3','Meia verdade');
+    if(G.docsRead.size>=5)megaAch('d5','Investigador');
+    if(G.flags.boss1dead)megaAch('b1','O Porteiro caiu');
+    m.whisperT-=dt;if(m.whisperT<0){m.whisperT=rnd(45,90);
+      AU.tone(620,380,0.8,'sine',0.05);toast('(sussurro ao longe) …Tomás…',2600);}
+    m.bellT-=dt;if(m.bellT<0){m.bellT=rnd(70,120);
+      AU.tone(392,388,2.2,'sine',0.12);AU.tone(588,584,1.8,'sine',0.05);}
+    for(let i=m.fires.length-1;i>=0;i--){const f=m.fires[i];f.t-=dt;
+      for(let k=0;k<3;k++)spawnParticle({x:f.x+rnd(-1.1,1.1),y:rnd(0.2,1.2),z:f.z+rnd(-1.1,1.1),
+        vx:rnd(-0.3,0.3),vy:rnd(1.2,2.6),vz:rnd(-0.3,0.3),life:rnd(0.25,0.6),t:0,
+        size:rnd(0.14,0.3),tile:T('moon'),tint:[1.4,0.55,0.15],grav:-1});
+      for(const e of G.enemies)if(!e.dead&&Math.hypot(e.x-f.x,e.z-f.z)<1.7)
+        damageEnemy(e,26*dt,0,0);
+      if(Math.hypot(p.x-f.x,p.z-f.z)<1.2)damagePlayer(9*dt*3,f.x,f.z);
+      if(f.t<=0)m.fires.splice(i,1);}
+    const [tx,tz,label]=megaTarget();
+    const d=Math.hypot(tx-p.x,tz-p.z);
+    const ang=Math.atan2(tx-p.x,tz-p.z)-G.cam.yaw;
+    const arrows=['⬆','⬈','➡','⬊','⬇','⬋','⬅','⬉'];
+    const ai=((Math.round(ang/(Math.PI/4))%8)+8)%8;
+    compassEl.textContent=arrows[ai]+' '+label+' · '+Math.round(d)+'m';
+    compassEl.style.display=G.mega.photo?'none':'block';
+  }else compassEl.style.display='none';
+  /* overlay 2D: chuva, relâmpago, grão, lanterna, HP baixo */
+  const W=innerWidth,H=innerHeight;
+  if(fx.width!==W||fx.height!==H){fx.width=W;fx.height=H;}
+  const g=fx.getContext('2d');g.clearRect(0,0,W,H);
+  const outdoors=p&&p.z>-246&&!(p.x<-8.6&&p.z>-11.5&&p.z<-0.5);
+  if(G.settings.rain&&outdoors&&(G.mode==='play'||G.mode==='menu'||G.mode==='cut')){
+    g.strokeStyle='rgba(180,200,230,0.34)';g.lineWidth=1;g.beginPath();
+    const t=now/1000;
+    for(let i=0;i<130;i++){const x=((i*97.3+t*260)%(W+80))-40;
+      const y=((i*57.7+t*720)%(H+60))-30;
+      g.moveTo(x,y);g.lineTo(x-4,y+15);}
+    g.stroke();
+    m.boltT-=dt;
+    if(m.boltT<0){m.boltT=rnd(9,22);m.flash=1;m.thunderAt=now+rnd(500,1600);}
+  }
+  if(m.thunderAt&&now>m.thunderAt){m.thunderAt=0;AU.thunder();}
+  if(m.flash>0){g.fillStyle='rgba(200,215,255,'+(m.flash*0.42)+')';
+    g.fillRect(0,0,W,H);m.flash=Math.max(0,m.flash-dt*3.2);}
+  if(G.mode==='play'&&p&&!p.dead){
+    if(m.lantern){const gr=g.createRadialGradient(W/2,H*0.55,40,W/2,H*0.55,Math.max(W,H)*0.62);
+      gr.addColorStop(0,'rgba(255,230,170,0.10)');gr.addColorStop(1,'rgba(0,0,0,0.34)');
+      g.fillStyle=gr;g.fillRect(0,0,W,H);}
+    else{g.fillStyle='rgba(0,0,0,0.42)';g.fillRect(0,0,W,H);}
+    if(p.hp<32){const a=0.16+Math.sin(now/280)*0.10;
+      const gr=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.72);
+      gr.addColorStop(0,'rgba(120,0,0,0)');gr.addColorStop(1,'rgba(140,0,0,'+a+')');
+      g.fillStyle=gr;g.fillRect(0,0,W,H);}
+    if(m.dodgeT>0){g.strokeStyle='rgba(255,255,255,0.20)';g.lineWidth=2;
+      for(let i=0;i<10;i++){const y=(i/10)*H+((now/4)%40);
+        g.beginPath();g.moveTo(0,y);g.lineTo(W*0.16,y+8);
+        g.moveTo(W,y);g.lineTo(W*0.84,y+8);g.stroke();}}
+  }
+  g.fillStyle='rgba(255,255,255,0.025)';
+  for(let i=0;i<46;i++)g.fillRect(Math.random()*W,Math.random()*H,1.4,1.4);
+}
+requestAnimationFrame(megaLoop);
+/* fotos/testes da mega */
+const _setupShot=setupShot;
+setupShot=function(name){
+  if(name==='mega-rua'){_setupShot('rua');const p=G.player;
+    const e=G.enemies.find(x=>x.type==='inchado');e.x=1.8;e.z=-11;e.yaw=0;e.active=true;e.state='chase';
+    G.mega.relics.add(RELICS[0][0]);G.mega.flash=0.55;updateHUD();return;}
+  if(name==='mega-esquiva'){_setupShot('criatura');const p=G.player;
+    p.st=100;G.mega.dodgeCd=0;megaDodge();G.mega.dodgeT=0.3;return;}
+  if(name==='mega-inventario'){_setupShot('inventario');
+    addItem('adrenalina',2,true);addItem('polvora',1,true);addItem('coquetel',1,true);
+    renderInv();return;}
+  if(name==='mega-menu'){_setupShot('menu');G.mega.flash=0.4;return;}
+  return _setupShot(name);};
+const _runTests=runTests;
+runTests=function(){_runTests();const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' mega: '+n);
+  try{newGame(true);const p=G.player;
+    ok('docs novos (9)',Object.keys(DOCS).length===9);
+    ok('fitas no mundo (6)',PICK.filter(x=>x.relic).length===6);
+    ok('inchados no mundo (6)',G.enemies.filter(e=>e.type==='inchado').length===6);
+    ok('itens novos',!!ITEMS.adrenalina&&!!ITEMS.coquetel&&!!ITEMS.polvora);
+    p.st=100;G.mega.dodgeCd=0;const dodged=megaDodge();
+    p.hp=100;p.hurtT=0;damagePlayer(30,p.x+1,p.z);
+    ok('esquiva com i-frames',dodged&&p.hp===100&&G.mega.dodgeT>0);
+    G.mega.dodgeT=0;const inc=G.enemies.find(e=>e.type==='inchado');
+    inc.x=p.x+2;inc.z=p.z;inc.active=true;const hpB=p.hp;p.hurtT=0;
+    damageEnemy(inc,9999,0,0);
+    ok('inchado explode e fere perto',inc.dead&&p.hp<hpB);
+    const [tx,tz]=megaTarget();ok('bússola tem alvo',isFinite(tx)&&isFinite(tz));
+    G.mega.relics.add(RELICS[0][0]);const d=serialize();
+    ok('save guarda fitas',d.mega.relics.length===1);
+  }catch(err){out.push('FAIL mega exceção: '+err.message);}
+  const el=$('testout');if(el){el.textContent+='\n'+out.join('\n');
+    const lines=el.textContent.split('\n').slice(1);
+    const fails=lines.filter(l=>l.startsWith('FAIL')).length;
+    el.textContent='SANGRIA TESTS '+(lines.length-fails)+'/'+lines.length+'\n'+lines.join('\n');
+    document.title='TESTS '+(lines.length-fails)+'/'+lines.length;}
+};
+window.SANGRIA_MEGA={megaDodge,megaTarget,RELICS};
+
 
 /* ============ INICIALIZAÇÃO ============ */
 window.SANGRIA={G,DOORS,PICK,COL,SPAWNS,newGame,runTests,setupShot,damageEnemy,playerAttack,autoAimTouch,damagePlayer,updatePlayer,updateCamera,aimTarget,drawHeld,playerPoseType,get sprReady(){return sprReady;},get aimReady(){return aimReady;},SPR_META,AIM_META};

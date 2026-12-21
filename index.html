@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer}
 #stfill{height:100%;width:100%;background:#7d9a4a}
 #ammo{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));text-align:right;font-size:clamp(18px,4vw,26px);font-weight:bold;text-shadow:2px 2px 0 #000}
 #wname{font-size:12px;color:#cbbd9d;letter-spacing:.2em}
-#obj{position:absolute;top:calc(54px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:88vw;text-align:center;color:#f0e2c4;font-size:clamp(12px,2.6vw,16px);text-shadow:2px 2px 0 #000;background:rgba(0,0,0,.35);padding:4px 12px;border:1px solid rgba(200,170,120,.35)}
+#obj{position:absolute;top:calc(54px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(560px,62vw);text-align:center;color:#f0e2c4;font-size:clamp(12px,2.6vw,16px);text-shadow:2px 2px 0 #000;background:rgba(0,0,0,.35);padding:4px 12px;border:1px solid rgba(200,170,120,.35)}
 #region{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));color:#a99a7c;font-size:12px;letter-spacing:.25em;text-shadow:1px 1px 0 #000}
 #prompt{position:absolute;bottom:19%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);border:1px solid #a30d0d;color:#fff;padding:8px 16px;font-size:clamp(13px,3vw,17px);display:none;white-space:nowrap}
 #prompt b{color:#ffb3a0;border:1px solid #ffb3a0;padding:0 6px;margin-right:8px}
@@ -1019,7 +1019,7 @@ const G={
 };
 function newPlayer(){return{x:0,z:12,yaw:Math.PI,vx:0,vz:0,hp:100,maxhp:100,st:100,
   weapon:'faca',owned:{faca:true},mag:{pistola:0,escopeta:0},inv:[],atkT:0,atkAnim:0,hurtT:0,
-  walkPhase:0,phase:0,moving:0,aiming:false,aimBlend:0,reloadT:0,dead:false,stepT:0,useT:0,useItem:null,recoil:0,equipT:0};}
+  walkPhase:0,phase:0,moving:0,aiming:false,aimBlend:0,reloadT:0,dead:false,deadT:0,stepT:0,useT:0,useItem:null,recoil:0,equipT:0};}
 function addItem(id,qty=1,silent=false){
   const def=ITEMS[id]||WEAPONS[id];if(!def)return false;
   if(WEAPONS[id]){G.player.owned[id]=true;
@@ -1428,8 +1428,9 @@ function buildVila(){
   boxS(-11.8,0.45,-9.2,0.55,0.9,0.6,'white',{col:true});
   pickup('erva',-11.8,-9.2,1,1.0);
   glow(-12,2.6,-5,2.4,[1,0.8,0.55]);glow(-18,2.6,-8.5,2.0,[1,0.8,0.55]);glow(-18,2.6,-3.5,1.8,[0.9,0.7,0.5]);
-  FIXEDCAMS.push({x1:hx1,z1:hz1,x2:-15,z2:-6,cam:[-20.3,2.7,-10.3],look:[-15,1.0,-6.5]});
-  FIXEDCAMS.push({x1:-15,z1:hz1,x2:hx2,z2:hz2,cam:[-9.7,2.75,-1.7],look:[-14.5,0.9,-7]});
+  FIXEDCAMS.push({x1:hx1,z1:hz1,x2:-15,z2:-6,cam:[-20.2,2.5,-10.2],look:[-15,1.0,-6.5]});
+  FIXEDCAMS.push({x1:-15,z1:-8.4,x2:hx2,z2:hz2,cam:[-14.55,2.5,-1.65],look:[-11,0.9,-6]});
+  FIXEDCAMS.push({x1:-12.2,z1:hz1,x2:hx2,z2:-8.4,cam:[-9.65,2.35,-10.35],look:[-11.5,0.8,-9.3]});
   fenceGate(-46,'portão norte','chave_portao',()=>{G.flags.gate1=true;});
   // criaturas da vila
   SPAWNS.push({type:'comum',x:-3,z:-14},{type:'comum',x:3.5,z:-24},
@@ -2087,7 +2088,7 @@ function collideCircle(o,r){
     if(d2<r*r&&d2>1e-6){const dd=Math.sqrt(d2);o.x=nx+dx/dd*r;o.z=nz+dz/dd*r;}
     else if(d2<=1e-6)o.z=c.z2+r;
   }
-  o.x=clamp(o.x,-17.4,17.4);o.z=clamp(o.z,-297,15.4);
+  o.x=clamp(o.x,-21.6,17.6);o.z=clamp(o.z,-297,15.4);
 }
 function losBlocked(x1,z1,x2,z2){
   for(const c of COL){if(rayAABB(x1,z1,x2-x1,z2-z1,c)<1)return true;}
@@ -2105,7 +2106,7 @@ function pointBlocked(x,z,r){
     const nx=clamp(x,c.x1,c.x2),nz=clamp(z,c.z1,c.z2);
     if((x-nx)*(x-nx)+(z-nz)*(z-nz)<r*r)return true;
   }
-  return x<-17.4||x>17.4||z<-297||z>15.4;
+  return x<-21.6||x>17.6||z<-297||z>15.4;
 }
 /* Corpos sólidos: monstro não atravessa o jogador nem empilha em outro
    monstro. Empurra o monstro (não o jogador) e re-colide com a parede. */
@@ -2198,7 +2199,7 @@ function damagePlayer(dmg,fromX,fromZ){
   const dx=p.x-fromX,dz=p.z-fromZ,d=Math.hypot(dx,dz)||1;
   p.x+=dx/d*0.35;p.z+=dz/d*0.35;collideCircle(p,0.42);
   updateHUD();
-  if(p.hp<=0){p.hp=0;p.dead=true;setTimeout(gameOver,900);}
+  if(p.hp<=0){p.hp=0;p.dead=true;p.deadT=0;p.aiming=false;p.vx=0;p.vz=0;p.moving=0;AU.scream();bloodBurst(p.x,1.0,p.z,26,1.3);addDecal(p.x,p.z,2.4);p._overT=setTimeout(gameOver,1700);}
 }
 function noiseAt(x,z,radius){
   for(const e of G.enemies){if(e.dead||!e.active)continue;
@@ -2235,6 +2236,7 @@ function summon(boss,n){AU.growl(0.6);
     bloodBurst(e.x,0.6,e.z,14,1);}}
 function updateEnemy(e,dt){
   const p=G.player;
+  if(p.dead){e.moving=lerp(e.moving,0,dt*6);e.vx*=Math.max(0,1-dt*6);e.vz*=Math.max(0,1-dt*6);e.atkHitT=0;return;}
   if(e.flash>0)e.flash-=dt;
   if(e.atkAnim>0)e.atkAnim=Math.max(0,e.atkAnim-dt*1.65);
   if(e.atkT>0)e.atkT-=dt;
@@ -2358,7 +2360,28 @@ function aimTarget(){
     if(perp<0.58*(e.scale||1)&&along<bd){bd=along;best=e;}}
   return best;
 }
-function playerAttack(){
+function autoAimTouch(){
+  /* Celular: tocar ATACAR mira sozinho no inimigo visível mais próximo
+     (cone largo à frente), vira o Tomás e a câmera acompanha — sem
+     precisar segurar MIRAR. Arma de fogo levanta a mira por um instante. */
+  const p=G.player,w=WEAPONS[p.weapon];
+  const maxD=w.type==='gun'?26:(w.range+1.6);
+  let best=null,bd=1e9;
+  for(const e of G.enemies){if(e.dead)continue;
+    const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>maxD)continue;
+    if(losBlocked(p.x,p.z,e.x,e.z))continue;
+    const ang=Math.atan2(e.x-p.x,e.z-p.z);
+    let diff=Math.abs(((ang-G.cam.yaw)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+    if(diff>1.25&&d>1.6)continue;
+    const score=d+diff*4;if(score<bd){bd=score;best=e;}}
+  if(!best)return null;
+  const ang=Math.atan2(best.x-p.x,best.z-p.z);
+  p._autoTarget=best;p.yaw=ang;G.cam.yaw=angLerp(G.cam.yaw,ang,0.85);
+  if(w.type==='gun'){p.aiming=true;p.aimBlend=Math.max(p.aimBlend||0,0.85);
+    clearTimeout(p._autoAimT);p._autoAimT=setTimeout(()=>{if(!G.touchAim){p.aiming=false;updateHUD();}},650);}
+  return best;
+}
+function playerAttack(fromTouch=false){
   const p=G.player;if(p.dead||G.mode!=='play')return;
   const w=WEAPONS[p.weapon];
   if(p.atkT>0||p.reloadT>0)return;
@@ -2371,7 +2394,7 @@ function playerAttack(){
       if(d<w.range+0.4*(e.scale||1)){
         const ang=Math.atan2(e.x-p.x,e.z-p.z);
         let diff=Math.abs(((ang-p.yaw)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
-        if(diff<1.15||d<0.9){damageEnemy(e,w.dmg*rnd(0.85,1.2),Math.sin(ang),Math.cos(ang));hit=true;}}}
+        if(diff<1.35||d<1.1){damageEnemy(e,w.dmg*rnd(0.85,1.2),Math.sin(ang),Math.cos(ang));hit=true;}}}
     if(!hit&&Math.random()<0.4)AU.noise(0.08,0.1,900);
   }else{
     if(p.mag[p.weapon]<=0){AU.dry();p.atkT=0.3;toast('Sem munição no pente — R para recarregar.');return;}
@@ -2382,7 +2405,9 @@ function playerAttack(){
     // Se há criatura sob a retícula, mira nela; senão, num ponto distante
     // do raio da câmera (corrige o deslocamento câmera x cano).
     let dirYaw=p.yaw;
-    if(p.aiming){
+    if(fromTouch&&p._autoTarget&&!p._autoTarget.dead){
+      dirYaw=Math.atan2(p._autoTarget.x-p.x,p._autoTarget.z-p.z);p.yaw=dirYaw;}
+    else if(p.aiming){
       const tgt=aimTarget();
       if(tgt)dirYaw=Math.atan2(tgt.x-p.x,tgt.z-p.z);
       else{const ax=G.cam.x+Math.sin(G.cam.yaw)*17,az=G.cam.z+Math.cos(G.cam.yaw)*17;
@@ -2433,6 +2458,7 @@ function switchWeapon(id){
 }
 function updatePlayer(dt){
   const p=G.player;
+  if(p.dead){p.deadT+=dt;p.moving=0;p.vx=0;p.vz=0;p.aimBlend=Math.max(0,(p.aimBlend||0)-dt*6);if(p.atkAnim>0)p.atkAnim-=dt*1.8;updatePrompt();return;}
   if(p.atkT>0)p.atkT-=dt;
   if(p.reloadT>0)p.reloadT-=dt;
   if(p.atkAnim>0)p.atkAnim-=dt*1.8;
@@ -2526,7 +2552,11 @@ function updateCamera(dt){
   let fixed=null;
   for(const f of FIXEDCAMS){if(p.x>f.x1&&p.x<f.x2&&p.z>f.z1&&p.z<f.z2){fixed=f;break;}}
   if(fixed&&!p.aiming){
-    if(c.fixed!==fixed){c.fixed=fixed;}
+    if(c.fixed!==fixed){c.fixed=fixed;
+      /* corte seco estilo PS1: interpolar da rua p/ dentro atravessava
+         telhado e parede (prints 21/12) */
+      c.x=fixed.cam[0];c.y=fixed.cam[1];c.z=fixed.cam[2];
+      c.lookX=p.x;c.lookY=1.1;c.lookZ=p.z;}
     c.x=lerp(c.x,fixed.cam[0],clamp(dt*3.2,0,1));
     c.y=lerp(c.y,fixed.cam[1],clamp(dt*3.2,0,1));
     c.z=lerp(c.z,fixed.cam[2],clamp(dt*3.2,0,1));
@@ -2544,13 +2574,39 @@ function updateCamera(dt){
   const tx=p.x-fx*Math.cos(c.pitch)*dist+rx*shoulder;
   const tz=p.z-fz*Math.cos(c.pitch)*dist+rz*shoulder;
   const ty=lerp(1.65,1.60,ab)+Math.sin(c.pitch)*dist;
-  // colisão da câmera: encurta até antes da parede
+  // colisão da câmera: raio contra colisores INFLADOS (parede+beiral do
+  // telhado) e portas fechadas; encurta até antes de qualquer geometria
   let t=1;const dx=tx-p.x,dz=tz-p.z;
-  for(const col of COL){const tt=rayAABB(p.x,p.z,dx,dz,col);if(tt<1)t=Math.min(t,Math.max(0.12,tt-0.06));}
-  const gx=p.x+dx*t,gz=p.z+dz*t,gy=lerp(1.72,ty,t);
+  const camRay=(ox,oz,ddx,ddz)=>{let tt2=1;
+    for(const col of COL){const inf={x1:col.x1-0.38,z1:col.z1-0.38,x2:col.x2+0.38,z2:col.z2+0.38};
+      const tt=rayAABB(ox,oz,ddx,ddz,inf);if(tt<1)tt2=Math.min(tt2,tt);}
+    for(const d of DOORS){if(d.open>0.65)continue;
+      const horiz=Math.abs(Math.sin(d.ry))<0.5;
+      const dc=horiz?{x1:d.x-d.w/2-0.3,z1:d.z-0.55,x2:d.x+d.w/2+0.3,z2:d.z+0.55}
+                    :{x1:d.x-0.55,z1:d.z-d.w/2-0.3,x2:d.x+0.55,z2:d.z+d.w/2+0.3};
+      const tt=rayAABB(ox,oz,ddx,ddz,dc);if(tt<1)tt2=Math.min(tt2,tt);}
+    return tt2;};
+  t=Math.max(0.10,camRay(p.x,p.z,dx,dz)-0.05);
+  let gx=p.x+dx*t,gz=p.z+dz*t,gy=clamp(lerp(1.72,ty,t),0.55,3.35);
+  if(t<0.42){ // parede colada atrás: desliza p/ o lado livre e sobe um pouco
+    let bestD=Math.hypot(gx-p.x,gz-p.z);
+    for(const sd of[1.7,-1.7,2.7,-2.7]){
+      const cx2=p.x+dx*0.10+rx*sd,cz2=p.z+dz*0.10+rz*sd;
+      const tt2=camRay(p.x,p.z,cx2-p.x,cz2-p.z);
+      if(tt2<0.92)continue;
+      const dd=Math.hypot(cx2-p.x,cz2-p.z);
+      if(dd>bestD){bestD=dd;gx=cx2;gz=cz2;gy=Math.max(gy,2.45);}}}
   const k=1-Math.exp(-dt*(ab>0.02?11:9));
   c.x=lerp(c.x,gx,k);c.y=lerp(c.y,gy,k);c.z=lerp(c.z,gz,k);
-  const lookAhead=lerp(3,8,ab);
+  /* trava dura pós-suavização: se o caminho jogador->câmera cruza parede/
+     telhado (lag da suavização cortando quina), puxa a câmera p/ antes
+     do impacto no mesmo frame — nunca dentro da geometria */
+  const cdx=c.x-p.x,cdz=c.z-p.z,ct=camRay(p.x,p.z,cdx,cdz);
+  if(ct<0.98){const tt3=Math.max(0.10,ct-0.05);
+    c.x=p.x+cdx*tt3;c.z=p.z+cdz*tt3;c.y=clamp(lerp(1.72,c.y,tt3),0.55,3.35);}
+  c.y=clamp(c.y,0.55,3.35);
+  const camD=Math.hypot(c.x-p.x,c.z-p.z);
+  const lookAhead=lerp(clamp(camD*0.85,0.7,3),8,ab);
   const tLookX=p.x+fx*lookAhead+rx*shoulder;
   const tLookY=lerp(1.55,1.44,ab)-Math.sin(c.pitch)*lerp(1.2,2.4,ab);
   const tLookZ=p.z+fz*lookAhead+rz*shoulder;
@@ -2651,7 +2707,7 @@ function render(){
   // jogador
   if(G.mode!=='menu'&&p){
     const poseType=playerPoseType(p);
-    queueSprite(dyn,poseType,{...LOOKS.player,x:p.x,z:p.z,yaw:p.yaw,phase:p.phase,moving:p.moving,
+    queueSprite(dyn,p.dead?'player':poseType,{...LOOKS.player,x:p.x,z:p.z,yaw:p.yaw,phase:p.phase,moving:p.dead?0:p.moving,corpse:p.dead,corpseT:p.deadT||0,
       atkAnim:p.atkAnim,aiming:p.aiming,aimBlend:p.aimBlend,hideArms:p.aimBlend>0.12,weaponDraw:p.weapon,hurtT:p.hurtT,reloadT:p.reloadT,useT:p.useT,useItem:p.useT>0?p.useItem:null,recoil:p.recoil,equipT:p.equipT,flash:p.hurtT>0.35?0.1:0,tint:[1.14,1.06,0.97],
       hunch:p.hp<30?0.22:0.05});
     /* arma já está nas mãos do sprite gerado; 3D só p/ item de cura
@@ -3072,7 +3128,7 @@ addEventListener('pointermove',e=>{
   const dx=e.clientX-dragLook.x,dy=e.clientY-dragLook.y;
   dragLook.moved+=Math.abs(dx)+Math.abs(dy);
   G.cam.yaw-=dx*0.0052*G.settings.sens;
-  G.cam.pitch=clamp(G.cam.pitch+dy*0.004*G.settings.sens,-0.12,0.95);
+  G.cam.pitch=clamp(G.cam.pitch+dy*0.0032*G.settings.sens,-0.10,0.52);
   dragLook.x=e.clientX;dragLook.y=e.clientY;
 });
 addEventListener('pointerup',e=>{
@@ -3098,7 +3154,7 @@ function holdBtn(id,down,up){const el=$(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();AU.init();down();});
   el.addEventListener('pointerup',e=>{e.preventDefault();if(up)up();});
   el.addEventListener('pointercancel',()=>{if(up)up();});}
-holdBtn('tbAtk',()=>playerAttack());
+holdBtn('tbAtk',()=>{autoAimTouch();playerAttack(true);});
 holdBtn('tbE',()=>{if(G.mode==='dlg')dlgAdvance();else if(G.currentInt)G.currentInt.use();});
 holdBtn('tbRun',()=>G.touchRun=true,()=>G.touchRun=false);
 holdBtn('tbAim',()=>{G.player.aiming=true;updateHUD();},()=>{G.player.aiming=false;updateHUD();});
@@ -3242,6 +3298,22 @@ function runTests(){
     addItem('escopeta',1,true);switchWeapon('escopeta');pp.mag.escopeta=6;pp.atkT=0;
     const hpAim=et.hp;playerAttack();
     ok('mira: tiro acerta onde a retícula aponta',et.hp<hpAim);
+    // câmera não entra em parede/telhado e pitch não vira vista de cima
+    pp.x=-8.0;pp.z=-6;pp.yaw=Math.PI/2;G.cam.yaw=Math.PI/2;G.cam.pitch=0.52;G.cam.fixed=null;
+    G.cam.x=pp.x;G.cam.z=pp.z;G.cam.y=1.7;
+    for(let i=0;i<90;i++)updateCamera(1/60);
+    ok('câmera: fora da parede/telhado da casa (x='+G.cam.x.toFixed(2)+')',G.cam.x>-9.6&&G.cam.y<=3.35&&Math.hypot(G.cam.x-pp.x,G.cam.z-pp.z)>1.2);
+    // celular: ATACAR sem mirar mira sozinho e acerta
+    pp.x=0;pp.z=0;pp.yaw=0;G.cam.yaw=0.9;pp.aiming=false;pp.aimBlend=0;
+    addItem('pistola',1,true);switchWeapon('pistola');pp.atkT=0;pp.mag.pistola=10;
+    const et2=G.enemies.find(x=>x.type==='comum'&&!x.dead);et2.x=0;et2.z=7;et2.hp=et2.maxhp=500;
+    const hpAuto=et2.hp;autoAimTouch();playerAttack(true);
+    ok('celular: atacar sem mirar acerta (mira automática)',et2.hp<hpAuto&&pp.aiming===true);
+    // morte: trava, cai e inimigo para
+    pp.hp=5;pp.hurtT=0;damagePlayer(50,pp.x+1,pp.z);
+    const pxDead=pp.x;G.keys={KeyW:true};for(let i=0;i<30;i++)updatePlayer(1/60);G.keys={};
+    ok('morte: jogador cai e não anda morto',pp.dead===true&&pp.x===pxDead&&pp.deadT>0.4);
+    clearTimeout(pp._overT);pp.dead=false;pp.hp=100;pp.deadT=0;pp.aiming=false;pp.aimBlend=0;
     pp.aiming=false;for(let i=0;i<30;i++)updatePlayer(1/60);
     ok('mira: baixa a arma suave',pp.aimBlend<0.05);
     ok('chão: rua detalhada na malha',staticMesh.count>12000);
@@ -3332,6 +3404,19 @@ function setupShot(name){
   else if(name==='rua'){put(0,-2,Math.PI,Math.PI,0.26,5.6);
     const e=G.enemies[0];e.x=1.6;e.z=-11;e.yaw=0;e.active=true;e.state='idle';}
   else if(name==='casa'){put(-11.5,-4.5,Math.PI*0.85,Math.PI*0.85,0.3,4.4);}
+  else if(name==='fix-camera'){put(-8,-6,Math.PI/2,Math.PI/2,0.52,5.2);G.cam.x=-8;G.cam.z=-6;G.cam.y=1.7;
+    for(let i=0;i<90;i++)updateCamera(1/60);}
+  else if(name==='fix-casa'){put(-12,-5,Math.PI,Math.PI,0.3,4.4);G.cam.x=0;G.cam.y=6;G.cam.z=10;
+    for(let i=0;i<10;i++)updateCamera(1/60);}
+  else if(name==='fix-morte'){put(0,-8,Math.PI,Math.PI,0.22,4.6);
+    const e=G.enemies.find(x=>x.type==='comum');e.x=0.8;e.z=-11;e.yaw=0;e.active=true;e.state='idle';
+    p.hp=1;p.hurtT=0;damagePlayer(50,p.x+1,p.z);clearTimeout(p._overT);p.deadT=1.2;
+    for(let i=0;i<40;i++)updateCamera(1/60);updateHUD();}
+  else if(name==='fix-automira'){put(0,0,0,0.9,0.2,4.6);$('touch').classList.add('on');
+    addItem('pistola',1,true);switchWeapon('pistola');p.atkT=0;p.mag.pistola=10;p.aiming=false;p.aimBlend=0;
+    const e=G.enemies.find(x=>x.type==='comum');e.x=0;e.z=7;e.yaw=Math.PI;e.active=true;e.state='chase';
+    autoAimTouch();playerAttack(true);clearTimeout(p._autoAimT);p.aiming=true;p.aimBlend=1;
+    for(let i=0;i<40;i++)updateCamera(1/60);updateHUD();}
   else if(name==='criatura'){put(0,-18,Math.PI,Math.PI,0.22,4.6);
     const e=G.enemies.find(x=>x.type==='comum');e.x=0.4;e.z=-22.5;e.yaw=0;e.active=true;e.state='idle';
     const e2=G.enemies.find(x=>x.type==='rastejante');e2.x=-2.2;e2.z=-21;e2.yaw=0.4;e2.active=true;e2.state='idle';
@@ -3449,7 +3534,7 @@ function setupShot(name){
 }
 
 /* ============ INICIALIZAÇÃO ============ */
-window.SANGRIA={G,DOORS,PICK,COL,SPAWNS,newGame,runTests,setupShot,damageEnemy,playerAttack,updatePlayer,updateCamera,aimTarget,drawHeld,playerPoseType,get sprReady(){return sprReady;},get aimReady(){return aimReady;},SPR_META,AIM_META};
+window.SANGRIA={G,DOORS,PICK,COL,SPAWNS,newGame,runTests,setupShot,damageEnemy,playerAttack,autoAimTouch,damagePlayer,updatePlayer,updateCamera,aimTarget,drawHeld,playerPoseType,get sprReady(){return sprReady;},get aimReady(){return aimReady;},SPR_META,AIM_META};
 (async function init(){
   const steps=[['CONSTRUINDO A VILA…',()=>buildWorld()],
     ['ACORDANDO AS CRIATURAS…',()=>resetDynamic()],

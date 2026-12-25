@@ -119,6 +119,72 @@ button{font:inherit;cursor:pointer}
  #menu h1{font-size:clamp(40px,14vw,64px)}
  .sheet{justify-content:flex-start;padding-top:8vh}
  #invgrid{grid-template-columns:repeat(3,minmax(64px,96px))}}
+/* HUD touch 25/12/2026: grade compacta, sem sobreposição (print POCO) */
+#obj{top:calc(48px + env(safe-area-inset-top));max-width:min(500px,48vw)}
+#compass{top:calc(112px + env(safe-area-inset-top))!important}
+#region{left:calc(136px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+#joy{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:112px}
+#joyk{width:46px;height:46px}
+.tbtn{width:54px;height:54px;padding:1px;font-size:9px;line-height:1.05}
+#tbAtk{right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:58px;height:58px}
+#tbE{right:calc(76px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+#tbDodge{right:calc(138px + env(safe-area-inset-right))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important}
+#tbRun{right:calc(14px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom))}
+#tbAim{right:calc(76px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom))}
+#tbSwap{right:calc(138px + env(safe-area-inset-right))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;font-size:8px!important}
+#tbInv{right:calc(14px + env(safe-area-inset-right));top:auto;bottom:calc(138px + env(safe-area-inset-bottom));width:54px;height:54px}
+#tbReload{right:calc(76px + env(safe-area-inset-right))!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important;font-size:8px!important}
+#tbBottle{right:calc(138px + env(safe-area-inset-right))!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important;font-size:8px!important}
+#hud button[aria-label="Trocar visão"]{right:calc(138px + env(safe-area-inset-right))!important;top:auto!important;bottom:calc(200px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important;font-size:20px!important}
+#tbPause{left:calc(12px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:46px;height:46px}
+#tbLight{left:calc(64px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:46px;height:46px}
+#batteryHud{left:calc(118px + env(safe-area-inset-left))!important;top:calc(68px + env(safe-area-inset-top))!important}
+#sedeHud{left:calc(118px + env(safe-area-inset-left))!important;top:calc(92px + env(safe-area-inset-top))!important;width:100px!important}
+@media (orientation:landscape) and (max-height:340px){
+ #hpbar{width:150px}#stbar{width:118px}
+ #ammo{top:calc(6px + env(safe-area-inset-top));font-size:15px}#wname{font-size:10px}
+ #obj{top:calc(42px + env(safe-area-inset-top));max-width:44vw;font-size:11px;padding:3px 8px}
+ #compass{top:calc(94px + env(safe-area-inset-top))!important;font-size:11px!important}
+ #region{left:calc(108px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));font-size:10px}
+ #joy{left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:92px;height:92px}
+ #joyk{width:40px;height:40px}
+ .tbtn{width:44px;height:44px;font-size:7.5px}
+ #tbAtk{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));width:48px;height:48px}
+ #tbE{right:calc(60px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom))}
+ #tbDodge{right:calc(112px + env(safe-area-inset-right))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important}
+ #tbRun{right:calc(8px + env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom))}
+ #tbAim{right:calc(60px + env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom))}
+ #tbSwap{right:calc(112px + env(safe-area-inset-right))!important;bottom:calc(60px + env(safe-area-inset-bottom))!important;font-size:7px!important}
+ #tbInv{right:calc(8px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:44px;height:44px}
+ #tbReload{right:calc(60px + env(safe-area-inset-right))!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important;font-size:6.5px!important}
+ #tbBottle{right:calc(112px + env(safe-area-inset-right))!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important;font-size:7px!important}
+ #hud button[aria-label="Trocar visão"]{right:calc(112px + env(safe-area-inset-right))!important;bottom:calc(164px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important;font-size:17px!important}
+ #tbPause{left:calc(8px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));width:40px;height:40px}
+ #tbLight{left:calc(54px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));width:40px;height:40px}
+ #batteryHud{left:calc(100px + env(safe-area-inset-left))!important;top:calc(56px + env(safe-area-inset-top))!important;font-size:11px!important}
+ #sedeHud{left:calc(100px + env(safe-area-inset-left))!important;top:calc(78px + env(safe-area-inset-top))!important;width:104px!important;font-size:10px!important}
+}
+@media (orientation:portrait){
+ #obj{top:calc(122px + env(safe-area-inset-top));max-width:92vw}
+ #compass{top:calc(178px + env(safe-area-inset-top))!important}
+ #region{left:calc(12px + env(safe-area-inset-left));bottom:calc(132px + env(safe-area-inset-bottom))}
+ #joy{left:calc(12px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:104px;height:104px}
+ .tbtn{width:52px;height:52px}
+ #tbAtk{right:calc(10px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px}
+ #tbE{right:calc(70px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))}
+ #tbDodge{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;width:52px!important;height:52px!important}
+ #tbRun{right:calc(10px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom))}
+ #tbAim{right:calc(70px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom))}
+ #tbSwap{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(78px + env(safe-area-inset-bottom))!important}
+ #tbInv{right:calc(10px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));width:52px;height:52px}
+ #tbReload{right:calc(70px + env(safe-area-inset-right))!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;width:52px!important;height:52px!important}
+ #tbBottle{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;width:52px!important;height:52px!important}
+ #hud button[aria-label="Trocar visão"]{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(198px + env(safe-area-inset-bottom))!important;width:52px!important;height:52px!important}
+ #tbPause{left:calc(12px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:46px;height:46px}
+ #tbLight{left:calc(64px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:46px;height:46px}
+ #batteryHud{left:calc(116px + env(safe-area-inset-left))!important;top:calc(68px + env(safe-area-inset-top))!important}
+ #sedeHud{left:calc(116px + env(safe-area-inset-left))!important;top:calc(92px + env(safe-area-inset-top))!important;width:104px!important}
+}
 </style></head><body>
 <div id="wrap">
 <canvas id="gl"></canvas>
